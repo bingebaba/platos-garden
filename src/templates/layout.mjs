@@ -69,17 +69,14 @@ function getFontConfig(preset = 'utilitarian') {
   return presets[preset] || presets.utilitarian;
 }
 
+const SVG_PHI_MARK = `<svg class="brand-mark" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <circle cx="16" cy="16" r="14.5" fill="currentColor"/>
+  <text x="16" y="21.5" font-family="Georgia, serif" font-size="17" fill="var(--bg)" text-anchor="middle">Φ</text>
+</svg>`;
+
 function renderBrandMark(config) {
   if (config.showBrandMark === false) return '';
-  const monogram = String(config.brandMonogram ?? 'PG').trim().slice(0, 3);
-  return `<svg class="brand-mark" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <rect x="2" y="2" width="20" height="20" stroke="currentColor" stroke-width="1.35"/>
-  ${
-    monogram
-      ? `<text x="12" y="15.3" text-anchor="middle" fill="currentColor" font-family="var(--font-mono)" font-size="${monogram.length > 2 ? '7' : '9'}" font-weight="600">${escapeHtml(monogram)}</text>`
-      : `<line x1="7.5" y1="8" x2="16.5" y2="8" stroke="currentColor" stroke-width="1.35"/><line x1="9" y1="8" x2="9" y2="16.5" stroke="currentColor" stroke-width="1.35"/><line x1="15" y1="8" x2="15" y2="16.5" stroke="currentColor" stroke-width="1.35"/>`
-  }
-</svg>`;
+  return SVG_PHI_MARK;
 }
 
 function getNavItems(config, root) {
@@ -285,9 +282,8 @@ function renderBaseHtml({
     : `${smartTypography(config.title)} — ${smartTypography(config.subtitle)}`;
   const cleanSiteUrl = String(config.siteUrl || '').replace(/\/+$/, '');
   const canonicalUrl = cleanSiteUrl ? `${cleanSiteUrl}${canonicalPath}` : '';
-  const monogram = String(config.brandMonogram ?? 'PG').trim().slice(0, 2) || 'PG';
   const faviconSvg = encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="${safeHex(layout.accentColor || layout.accentOlive, '#2F4A43')}"/><text x="16" y="21.5" font-family="sans-serif" font-weight="600" font-size="${monogram.length > 1 ? '14' : '16'}" fill="#FAF9F5" text-anchor="middle">${escapeHtml(monogram)}</text></svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="16" fill="${safeHex(layout.accentColor || layout.accentOlive, '#2F4A43')}"/><text x="16" y="21.5" font-family="Georgia,serif" font-size="17" fill="#FAF9F5" text-anchor="middle">Φ</text></svg>`
   );
 
   return `<!DOCTYPE html>

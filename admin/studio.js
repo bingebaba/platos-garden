@@ -744,7 +744,6 @@
     const layout = cfg.layout || {};
 
     document.getElementById('c-title').value = cfg.title || '';
-    document.getElementById('c-monogram').value = cfg.brandMonogram ?? 'PG';
     document.getElementById('c-show-mark').checked = cfg.showBrandMark !== false;
     document.getElementById('c-brand-sub').value = cfg.brandSubtitle || '';
     document.getElementById('c-subtitle').value = cfg.subtitle || '';
@@ -846,7 +845,6 @@
     const next = JSON.parse(JSON.stringify(siteConfig || {}));
 
     next.title = document.getElementById('c-title').value.trim() || "Plato's Garden";
-    next.brandMonogram = document.getElementById('c-monogram').value.trim();
     next.showBrandMark = document.getElementById('c-show-mark').checked;
     next.brandSubtitle = document.getElementById('c-brand-sub').value.trim();
     next.subtitle = document.getElementById('c-subtitle').value.trim();

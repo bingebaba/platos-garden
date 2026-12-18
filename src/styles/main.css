@@ -177,8 +177,8 @@ textarea:focus-visible {
 }
 
 .brand-mark {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   color: var(--accent);
   flex-shrink: 0;
 }
