@@ -1,4 +1,4 @@
-import { escapeHtml, smartTypography } from '../../scripts/markdown.mjs';
+import { escapeHtml, renderMarkdown, slugify, smartTypography } from '../../scripts/markdown.mjs';
 
 export function formatDate(dateStr = '') {
   if (!dateStr) return '';
@@ -24,21 +24,72 @@ function safeHex(color, fallback) {
     : fallback;
 }
 
-const SVG_BRAND_MARK = `<svg class="brand-mark" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <rect x="2.5" y="2.5" width="19" height="19" stroke="currentColor" stroke-width="1.35"/>
-  <line x1="7.5" y1="8" x2="16.5" y2="8" stroke="currentColor" stroke-width="1.35"/>
-  <line x1="9" y1="8" x2="9" y2="16.5" stroke="currentColor" stroke-width="1.35"/>
-  <line x1="15" y1="8" x2="15" y2="16.5" stroke="currentColor" stroke-width="1.35"/>
+function safeNavHref(rawUrl, root) {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed || /^javascript:/i.test(trimmed)) return `${root}index.html`;
+  if (/^(https?:\/\/|mailto:|#)/i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith('/')) {
+    const clean = trimmed.replace(/^\/+/, '');
+    return clean ? `${root}${clean}` : `${root}index.html`;
+  }
+  return `${root}${trimmed}`;
+}
+
+function getFontConfig(preset = 'utilitarian') {
+  const presets = {
+    utilitarian: {
+      googleHref: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap',
+      display: "'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      prose: "'Newsreader', Georgia, 'Times New Roman', serif",
+      ui: "'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      mono: "'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace"
+    },
+    'editorial-serif': {
+      googleHref: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&display=swap',
+      display: "'Source Serif 4', Georgia, 'Times New Roman', serif",
+      prose: "'Source Serif 4', Georgia, 'Times New Roman', serif",
+      ui: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      mono: "'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace"
+    },
+    'modern-sans': {
+      googleHref: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap',
+      display: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      prose: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      ui: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      mono: "'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace"
+    },
+    'technical-mono': {
+      googleHref: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap',
+      display: "'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace",
+      prose: "'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      ui: "'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      mono: "'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace"
+    }
+  };
+  return presets[preset] || presets.utilitarian;
+}
+
+function renderBrandMark(config) {
+  if (config.showBrandMark === false) return '';
+  const monogram = String(config.brandMonogram ?? 'PG').trim().slice(0, 3);
+  return `<svg class="brand-mark" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <rect x="2" y="2" width="20" height="20" stroke="currentColor" stroke-width="1.35"/>
+  ${
+    monogram
+      ? `<text x="12" y="15.3" text-anchor="middle" fill="currentColor" font-family="var(--font-mono)" font-size="${monogram.length > 2 ? '7' : '9'}" font-weight="600">${escapeHtml(monogram)}</text>`
+      : `<line x1="7.5" y1="8" x2="16.5" y2="8" stroke="currentColor" stroke-width="1.35"/><line x1="9" y1="8" x2="9" y2="16.5" stroke="currentColor" stroke-width="1.35"/><line x1="15" y1="8" x2="15" y2="16.5" stroke="currentColor" stroke-width="1.35"/>`
+  }
 </svg>`;
+}
 
 function getNavItems(config, root) {
   const defaults = [
-    { id: 'home', label: 'Writings', visible: true },
-    { id: 'tags', label: 'Tags', visible: true },
-    { id: 'archive', label: 'Archive', visible: true },
-    { id: 'about', label: 'About', visible: true }
+    { id: 'home', label: 'Writings', visible: true, type: 'builtin' },
+    { id: 'tags', label: 'Tags', visible: true, type: 'builtin' },
+    { id: 'archive', label: 'Archive', visible: true, type: 'builtin' },
+    { id: 'about', label: 'About', visible: true, type: 'builtin' }
   ];
-  const hrefMap = {
+  const builtinHrefs = {
     home: `${root}index.html`,
     tags: `${root}tags/index.html`,
     archive: `${root}archive/index.html`,
@@ -49,12 +100,25 @@ function getNavItems(config, root) {
     : defaults;
 
   return configured
-    .filter((item) => item.visible !== false && hrefMap[item.id])
-    .map((item) => ({
-      id: item.id,
-      label: item.label || item.id,
-      href: hrefMap[item.id]
-    }));
+    .filter((item) => item && item.visible !== false)
+    .map((item) => {
+      if (builtinHrefs[item.id] && item.type !== 'custom') {
+        return {
+          id: item.id,
+          label: item.label || item.id,
+          href: builtinHrefs[item.id],
+          external: false
+        };
+      }
+      const rawHref = item.href || (item.slug ? `${item.slug}/index.html` : '');
+      const resolved = safeNavHref(rawHref, root);
+      return {
+        id: item.id || slugify(item.label || 'link'),
+        label: item.label || 'Link',
+        href: resolved,
+        external: /^https?:\/\//i.test(resolved)
+      };
+    });
 }
 
 function renderTagLinks(tags, targetHrefPrefix) {
@@ -71,24 +135,31 @@ function renderTagLinks(tags, targetHrefPrefix) {
 
 function renderHeader(config, root, activeNav) {
   const layout = config.layout || {};
-  const headerClass = layout.headerStyle === 'centered' ? 'site-header header-centered' : 'site-header';
+  const headerClasses = [
+    'site-header',
+    layout.headerStyle === 'centered' ? 'header-centered' : '',
+    layout.stickyHeader ? 'header-sticky' : ''
+  ]
+    .filter(Boolean)
+    .join(' ');
   const navItems = getNavItems(config, root);
-  const brandSubtitle = config.brandSubtitle || '';
+  const showBrandSub = layout.showBrandSubtitle !== false && Boolean(config.brandSubtitle);
+  const showThemeToggle = layout.showThemeToggle !== false;
 
   const linksHtml = navItems
-    .map(
-      (item) =>
-        `<a class="nav-link${activeNav === item.id ? ' is-active' : ''}" href="${item.href}">${escapeHtml(smartTypography(item.label))}</a>`
-    )
+    .map((item) => {
+      const extAttrs = item.external ? ' target="_blank" rel="noopener noreferrer"' : '';
+      return `<a class="nav-link${activeNav === item.id ? ' is-active' : ''}" href="${escapeHtml(item.href)}"${extAttrs}>${escapeHtml(smartTypography(item.label))}</a>`;
+    })
     .join('\n          ');
 
-  return `<header class="${headerClass}" id="site-header">
+  return `<header class="${headerClasses}" id="site-header">
       <div class="header-inner">
         <a class="brand" href="${root}index.html" aria-label="${escapeHtml(config.title)} home">
-          ${SVG_BRAND_MARK}
+          ${renderBrandMark(config)}
           <span class="brand-text">
             <span class="brand-title">${escapeHtml(smartTypography(config.title))}</span>
-            ${brandSubtitle ? `<span class="brand-sub">${escapeHtml(smartTypography(brandSubtitle))}</span>` : ''}
+            ${showBrandSub ? `<span class="brand-sub">${escapeHtml(smartTypography(config.brandSubtitle))}</span>` : ''}
           </span>
         </a>
 
@@ -98,10 +169,14 @@ function renderHeader(config, root, activeNav) {
 
         <nav class="site-nav" id="site-nav" aria-label="Primary">
           ${linksHtml}
-          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle color mode" title="Toggle Light / Dark">
+          ${
+            showThemeToggle
+              ? `<button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle color mode" title="Toggle Light / Dark">
             <span class="theme-dot" aria-hidden="true"></span>
             <span class="theme-label" id="theme-label">Dark</span>
-          </button>
+          </button>`
+              : ''
+          }
         </nav>
       </div>
     </header>`;
@@ -110,7 +185,10 @@ function renderHeader(config, root, activeNav) {
 function renderFooter(config, root) {
   const navItems = getNavItems(config, root);
   const footerLinks = [
-    ...navItems.map((i) => `<a href="${i.href}">${escapeHtml(smartTypography(i.label))}</a>`),
+    ...navItems.map((i) => {
+      const extAttrs = i.external ? ' target="_blank" rel="noopener noreferrer"' : '';
+      return `<a href="${escapeHtml(i.href)}"${extAttrs}>${escapeHtml(smartTypography(i.label))}</a>`;
+    }),
     `<a href="${root}rss.xml">RSS</a>`
   ].join('\n          ');
 
@@ -129,22 +207,54 @@ function renderFooter(config, root) {
 
 function buildLayoutStyleVars(config) {
   const layout = config.layout || {};
-  const paper = safeHex(layout.paperBackground, '#FAF9F5');
-  const accent = safeHex(layout.accentColor || layout.accentOlive, '#2F4A43');
-  const widthMap = {
-    narrow: '36rem',
-    classic: '41rem',
-    wide: '47rem'
-  };
-  const proseMaxWidth = widthMap[layout.proseWidth] || '41rem';
+  const fonts = getFontConfig(layout.fontPreset);
 
-  return `<style>
+  const paper = safeHex(layout.paperBackground, '#FAF9F5');
+  const surface = safeHex(layout.surfaceBackground, '#F1EFE9');
+  const ink = safeHex(layout.inkColor, '#171715');
+  const muted = safeHex(layout.mutedColor, '#6E6C65');
+  const accent = safeHex(layout.accentColor || layout.accentOlive, '#2F4A43');
+
+  const darkBg = safeHex(layout.darkBackground, '#131413');
+  const darkSurface = safeHex(layout.darkSurface, '#1B1C1A');
+  const darkInk = safeHex(layout.darkInk, '#E7E6E1');
+  const darkMuted = safeHex(layout.darkMuted, '#8A8880');
+  const darkAccent = safeHex(layout.darkAccent, '#82A89C');
+
+  const widthMap = { narrow: '36rem', classic: '41rem', wide: '47rem' };
+  const containerMap = { narrow: '840px', standard: '1040px', wide: '1200px' };
+
+  const proseMaxWidth = widthMap[layout.proseWidth] || '41rem';
+  const containerMaxWidth = containerMap[layout.containerWidth] || '1040px';
+  const prosePx = Math.min(24, Math.max(15, Number(layout.proseSizePx) || 18));
+  const proseRem = (prosePx / 16).toFixed(4);
+  const proseLineHeight = Math.min(2.1, Math.max(1.4, Number(layout.proseLineHeight) || 1.72));
+  const customCss = String(layout.customCss || '').replace(/<\/style/gi, '');
+
+  return `<style id="pg-theme-vars">
     :root {
       --bg: ${paper};
+      --bg-elevated: ${surface};
+      --ink: ${ink};
+      --ink-muted: ${muted};
       --accent: ${accent};
+      --prose-size: ${proseRem}rem;
+      --prose-line-height: ${proseLineHeight};
       --prose-max-width: ${proseMaxWidth};
+      --container-max-width: ${containerMaxWidth};
+      --font-display: ${fonts.display};
+      --font-prose: ${fonts.prose};
+      --font-ui: ${fonts.ui};
+      --font-mono: ${fonts.mono};
     }
-  </style>`;
+    [data-theme="dark"] {
+      --bg: ${darkBg} !important;
+      --bg-elevated: ${darkSurface};
+      --ink: ${darkInk};
+      --ink-muted: ${darkMuted};
+      --accent: ${darkAccent};
+    }
+  </style>${customCss ? `\n  <style id="pg-custom-css">\n${customCss}\n  </style>` : ''}`;
 }
 
 function renderBaseHtml({
@@ -160,6 +270,7 @@ function renderBaseHtml({
   mainHtml = ''
 }) {
   const layout = config.layout || {};
+  const fonts = getFontConfig(layout.fontPreset);
   const defaultColorMode = layout.defaultColorMode === 'dark' ? 'dark' : 'light';
   const bodyFlags = [
     bodyClass,
@@ -174,8 +285,9 @@ function renderBaseHtml({
     : `${smartTypography(config.title)} — ${smartTypography(config.subtitle)}`;
   const cleanSiteUrl = String(config.siteUrl || '').replace(/\/+$/, '');
   const canonicalUrl = cleanSiteUrl ? `${cleanSiteUrl}${canonicalPath}` : '';
+  const monogram = String(config.brandMonogram ?? 'PG').trim().slice(0, 2) || 'PG';
   const faviconSvg = encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="${safeHex(layout.accentColor || layout.accentOlive, '#2F4A43')}"/><text x="16" y="21.5" font-family="sans-serif" font-weight="600" font-size="14" fill="#FAF9F5" text-anchor="middle">PG</text></svg>`
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="${safeHex(layout.accentColor || layout.accentOlive, '#2F4A43')}"/><text x="16" y="21.5" font-family="sans-serif" font-weight="600" font-size="${monogram.length > 1 ? '14' : '16'}" fill="#FAF9F5" text-anchor="middle">${escapeHtml(monogram)}</text></svg>`
   );
 
   return `<!DOCTYPE html>
@@ -194,7 +306,7 @@ function renderBaseHtml({
   <link rel="alternate" type="application/rss+xml" title="${escapeHtml(config.title)} RSS Feed" href="${root}rss.xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <link href="${fonts.googleHref}" rel="stylesheet" />
   <script>
     (function () {
       try {
@@ -213,7 +325,7 @@ function renderBaseHtml({
 </head>
 <body class="${escapeHtml(bodyFlags)}">
   <a class="skip-link" href="#main-content">Skip to content</a>
-  ${activeNav === 'essay' ? '<div class="reading-progress" id="reading-progress" aria-hidden="true"></div>' : ''}
+  ${activeNav === 'essay' && layout.showProgressBar !== false ? '<div class="reading-progress" id="reading-progress" aria-hidden="true"></div>' : ''}
   <div class="page-shell">
     ${renderHeader(config, root, activeNav)}
     <main id="main-content" class="main-content">
@@ -230,6 +342,7 @@ function renderBaseHtml({
 
 export function renderHomePage(config, essays, allTags = []) {
   const layout = config.layout || {};
+  const labels = config.labels || {};
   const homeLayout = layout.homeLayout || 'utilitarian';
   const featured = essays.find((e) => e.featured) || essays[0] || null;
 
@@ -250,59 +363,73 @@ export function renderHomePage(config, essays, allTags = []) {
               <span class="pinned-label">${escapeHtml(smartTypography(config.featuredSectionLabel || 'Pinned'))}</span>
               <span class="meta-sep" aria-hidden="true">/</span>
               <time datetime="${escapeHtml(featured.date)}">${escapeHtml(formatDate(featured.date))}</time>
-              <span class="meta-sep" aria-hidden="true">·</span>
-              <span>${escapeHtml(featured.readingLabel)}</span>
+              ${layout.showReadingTime !== false ? `<span class="meta-sep" aria-hidden="true">·</span><span>${escapeHtml(featured.readingLabel)}</span>` : ''}
             </div>
             <h2 class="pinned-title" id="pinned-heading">
               <a href="./essays/${escapeHtml(featured.slug)}/index.html">${escapeHtml(smartTypography(featured.title))}</a>
             </h2>
             ${featured.subtitle ? `<p class="pinned-subtitle">${escapeHtml(smartTypography(featured.subtitle))}</p>` : ''}
-            ${renderTagLinks(featured.tags, './index.html?tag=')}
+            ${layout.showEntryTags !== false ? renderTagLinks(featured.tags, './index.html?tag=') : ''}
           </div>
         </section>`
       : '';
 
-  const tagFilterBarHtml =
-    layout.showTagBar !== false
+  const showSearch = layout.showSearchBox !== false;
+  const showTagBar = layout.showTagBar !== false;
+  const toolbarHtml =
+    showSearch || showTagBar
       ? `<div class="index-toolbar">
-          <div class="search-wrap">
+          ${
+            showSearch
+              ? `<div class="search-wrap">
             <label class="sr-only" for="home-search">Search writings or tags</label>
-            <input class="search-input" id="home-search" type="search" placeholder="Search titles, text, or #tags..." autocomplete="off" />
-          </div>
-          <div class="tag-filter-bar" role="tablist" aria-label="Filter writings by tag">
-            <button class="tag-filter-btn is-active" type="button" data-tag-filter="all" role="tab" aria-selected="true">All (${essays.length})</button>
+            <input class="search-input" id="home-search" type="search" placeholder="${escapeHtml(labels.searchPlaceholder || 'Search titles, text, or #tags...')}" autocomplete="off" />
+          </div>`
+              : ''
+          }
+          ${
+            showTagBar
+              ? `<div class="tag-filter-bar" role="tablist" aria-label="Filter writings by tag">
+            <button class="tag-filter-btn is-active" type="button" data-tag-filter="all" role="tab" aria-selected="true">${escapeHtml(labels.allFilterLabel || 'All')} (${essays.length})</button>
             ${allTags
               .map(
                 (t) =>
                   `<button class="tag-filter-btn" type="button" data-tag-filter="${escapeHtml(t.slug)}" role="tab" aria-selected="false">#${escapeHtml(t.label)} (${t.count})</button>`
               )
               .join('\n            ')}
-          </div>
+          </div>`
+              : ''
+          }
         </div>`
       : '';
 
   const isGridMode = homeLayout === 'editorial-grid';
+  const isCompactMode = homeLayout === 'compact';
+
   const rowsHtml = essays
     .map((essay) => {
       const tagSlugs = essay.tags.map((t) => t.slug).join(' ');
       const searchText = `${essay.title} ${essay.subtitle} ${essay.excerpt} ${essay.tags.map((t) => `#${t.label} ${t.label}`).join(' ')}`.toLowerCase();
-      const clickableTags = essay.tags
-        .map(
-          (t) =>
-            `<button class="tag-chip" type="button" data-tag-pick="${escapeHtml(t.slug)}">#${escapeHtml(t.label)}</button>`
-        )
-        .join('\n              ');
+      const clickableTags =
+        layout.showEntryTags !== false && !isCompactMode
+          ? essay.tags
+              .map(
+                (t) =>
+                  `<button class="tag-chip" type="button" data-tag-pick="${escapeHtml(t.slug)}">#${escapeHtml(t.label)}</button>`
+              )
+              .join('\n              ')
+          : '';
 
       return `<li class="entry-item" data-tags="${escapeHtml(tagSlugs)}" data-search="${escapeHtml(searchText)}">
           <div class="entry-date-col">
             <time datetime="${escapeHtml(essay.date)}">${escapeHtml(formatDate(essay.date))}</time>
-            <span class="entry-read-time">${escapeHtml(essay.readingLabel)}</span>
+            ${layout.showReadingTime !== false && !isCompactMode ? `<span class="entry-read-time">${escapeHtml(essay.readingLabel)}</span>` : ''}
           </div>
           <div class="entry-main-col">
             <h3 class="entry-title">
               <a href="./essays/${escapeHtml(essay.slug)}/index.html">${escapeHtml(smartTypography(essay.title))}</a>
             </h3>
-            ${essay.subtitle ? `<p class="entry-subtitle">${escapeHtml(smartTypography(essay.subtitle))}</p>` : ''}
+            ${essay.subtitle && layout.showEntrySubtitles !== false && !isCompactMode ? `<p class="entry-subtitle">${escapeHtml(smartTypography(essay.subtitle))}</p>` : ''}
             ${isGridMode && essay.excerpt ? `<p class="entry-excerpt">${escapeHtml(essay.excerpt)}</p>` : ''}
             ${clickableTags ? `<div class="tag-row">${clickableTags}</div>` : ''}
           </div>
@@ -310,11 +437,19 @@ export function renderHomePage(config, essays, allTags = []) {
     })
     .join('\n        ');
 
+  const sectionClasses = [
+    'index-section',
+    isGridMode ? 'index-grid-mode' : '',
+    isCompactMode ? 'index-compact-mode' : ''
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   const mainHtml = `
       ${introHtml}
       ${featuredHtml}
 
-      <section class="index-section${isGridMode ? ' index-grid-mode' : ''}" id="writings-index" aria-labelledby="index-heading">
+      <section class="${sectionClasses}" id="writings-index" aria-labelledby="index-heading">
         <div class="index-header">
           <div>
             ${config.ledgerKicker ? `<p class="section-kicker">${escapeHtml(smartTypography(config.ledgerKicker))}</p>` : ''}
@@ -323,7 +458,7 @@ export function renderHomePage(config, essays, allTags = []) {
           <span class="index-count" id="home-result-count">${essays.length} ${essays.length === 1 ? 'entry' : 'entries'}</span>
         </div>
 
-        ${tagFilterBarHtml}
+        ${toolbarHtml}
 
         ${
           essays.length > 0
@@ -347,10 +482,13 @@ export function renderHomePage(config, essays, allTags = []) {
 }
 
 export function renderEssayPage(config, essay, { prevEssay, nextEssay, relatedEssays }) {
+  const layout = config.layout || {};
+  const labels = config.labels || {};
+
   const tocHtml =
-    essay.toc && essay.toc.length >= 2
+    layout.showToc !== false && essay.toc && essay.toc.length >= 2
       ? `<nav class="essay-toc" aria-label="Contents">
-          <p class="toc-label">Contents</p>
+          <p class="toc-label">${escapeHtml(labels.tocLabel || 'Contents')}</p>
           <ol>
             ${essay.toc
               .map(
@@ -372,12 +510,12 @@ export function renderEssayPage(config, essay, { prevEssay, nextEssay, relatedEs
   const tagsHtml = renderTagLinks(essay.tags, '../../archive/index.html?tag=');
 
   const navNeighborsHtml =
-    prevEssay || nextEssay
+    layout.showNeighbors !== false && (prevEssay || nextEssay)
       ? `<nav class="essay-neighbors" aria-label="Adjacent essays">
           <div class="neighbor-slot">
             ${
               prevEssay
-                ? `<span class="neighbor-label">Previous</span>
+                ? `<span class="neighbor-label">${escapeHtml(labels.previousLabel || 'Previous')}</span>
                    <a class="neighbor-link" href="../${escapeHtml(prevEssay.slug)}/index.html">← ${escapeHtml(smartTypography(prevEssay.title))}</a>`
                 : ''
             }
@@ -385,7 +523,7 @@ export function renderEssayPage(config, essay, { prevEssay, nextEssay, relatedEs
           <div class="neighbor-slot neighbor-next">
             ${
               nextEssay
-                ? `<span class="neighbor-label">Next</span>
+                ? `<span class="neighbor-label">${escapeHtml(labels.nextLabel || 'Next')}</span>
                    <a class="neighbor-link" href="../${escapeHtml(nextEssay.slug)}/index.html">${escapeHtml(smartTypography(nextEssay.title))} →</a>`
                 : ''
             }
@@ -394,9 +532,9 @@ export function renderEssayPage(config, essay, { prevEssay, nextEssay, relatedEs
       : '';
 
   const relatedHtml =
-    relatedEssays && relatedEssays.length > 0
+    layout.showRelated !== false && relatedEssays && relatedEssays.length > 0
       ? `<section class="related-section" aria-labelledby="related-heading">
-          <p class="section-kicker" id="related-heading">Related by Tag</p>
+          <p class="section-kicker" id="related-heading">${escapeHtml(labels.relatedHeading || 'Related by Tag')}</p>
           <ul class="related-list">
             ${relatedEssays
               .map(
@@ -411,21 +549,19 @@ export function renderEssayPage(config, essay, { prevEssay, nextEssay, relatedEs
   const mainHtml = `
     <article class="essay-article">
       <div class="essay-topbar">
-        <a class="back-link" href="../../index.html">← Index</a>
+        <a class="back-link" href="../../index.html">${escapeHtml(labels.backToIndex || '← Index')}</a>
         <div class="reader-controls">
           <button class="quiet-btn" id="font-smaller" type="button" aria-label="Decrease reading text size">A−</button>
           <button class="quiet-btn" id="font-larger" type="button" aria-label="Increase reading text size">A+</button>
-          <button class="quiet-btn" id="quiet-toggle" type="button" aria-pressed="false">Focus</button>
+          <button class="quiet-btn" id="quiet-toggle" type="button" aria-pressed="false">${escapeHtml(labels.focusButtonLabel || 'Focus')}</button>
         </div>
       </div>
 
       <header class="essay-header">
         <div class="entry-meta">
           <time datetime="${escapeHtml(essay.date)}">${escapeHtml(formatLongDate(essay.date))}</time>
-          <span class="meta-sep" aria-hidden="true">·</span>
-          <span>${escapeHtml(essay.readingLabel)}</span>
-          <span class="meta-sep" aria-hidden="true">·</span>
-          <span>${essay.words} words</span>
+          ${layout.showReadingTime !== false ? `<span class="meta-sep" aria-hidden="true">·</span><span>${escapeHtml(essay.readingLabel)}</span>` : ''}
+          ${layout.showWordCount !== false ? `<span class="meta-sep" aria-hidden="true">·</span><span>${essay.words} words</span>` : ''}
         </div>
         <h1 class="essay-title">${escapeHtml(smartTypography(essay.title))}</h1>
         ${essay.subtitle ? `<p class="essay-subtitle">${escapeHtml(smartTypography(essay.subtitle))}</p>` : ''}
@@ -465,6 +601,7 @@ export function renderEssayPage(config, essay, { prevEssay, nextEssay, relatedEs
 }
 
 export function renderTagsPage(config, essays, allTags = []) {
+  const labels = config.labels || {};
   const tagChipsHtml = allTags
     .map(
       (t) =>
@@ -499,11 +636,15 @@ export function renderTagsPage(config, essays, allTags = []) {
     })
     .join('\n      ');
 
+  const leadText = labels.tagsLead
+    ? `${labels.tagsLead} (${allTags.length} tags, ${essays.length} essays)`
+    : `Browse and filter writings by topic across ${allTags.length} tags and ${essays.length} essays.`;
+
   const mainHtml = `
     <section class="page-intro">
-      <p class="section-kicker">Taxonomy</p>
-      <h1 class="page-heading">Tags</h1>
-      <p class="page-lead">Browse and filter writings by topic across ${allTags.length} tags and ${essays.length} essays.</p>
+      <p class="section-kicker">${escapeHtml(smartTypography(labels.tagsKicker || 'Taxonomy'))}</p>
+      <h1 class="page-heading">${escapeHtml(smartTypography(labels.tagsHeading || 'Tags'))}</h1>
+      <p class="page-lead">${escapeHtml(smartTypography(leadText))}</p>
     </section>
 
     <section class="tags-controls">
@@ -523,7 +664,7 @@ export function renderTagsPage(config, essays, allTags = []) {
   return renderBaseHtml({
     config,
     root: '../',
-    pageTitle: 'Tags',
+    pageTitle: labels.tagsHeading || 'Tags',
     description: 'Searchable tag directory for all writings.',
     canonicalPath: '/tags/',
     activeNav: 'tags',
@@ -533,6 +674,7 @@ export function renderTagsPage(config, essays, allTags = []) {
 }
 
 export function renderArchivePage(config, essays, allTags = []) {
+  const labels = config.labels || {};
   const byYear = new Map();
   for (const e of essays) {
     const year = String(e.date || '').slice(0, 4) || 'Undated';
@@ -577,18 +719,18 @@ export function renderArchivePage(config, essays, allTags = []) {
 
   const mainHtml = `
     <section class="page-intro">
-      <p class="section-kicker">Chronological Index</p>
-      <h1 class="page-heading">Archive</h1>
-      <p class="page-lead">Search across titles, text, and tags.</p>
+      <p class="section-kicker">${escapeHtml(smartTypography(labels.archiveKicker || 'Chronological Index'))}</p>
+      <h1 class="page-heading">${escapeHtml(smartTypography(labels.archiveHeading || 'Archive'))}</h1>
+      <p class="page-lead">${escapeHtml(smartTypography(labels.archiveLead || 'Search across titles, text, and tags.'))}</p>
     </section>
 
     <section class="archive-controls" aria-label="Search and filter archive">
       <div class="search-field-wrap">
         <label class="sr-only" for="archive-search">Search essays</label>
-        <input class="search-input" id="archive-search" type="search" placeholder="Search by title, text, or #tag..." autocomplete="off" />
+        <input class="search-input" id="archive-search" type="search" placeholder="${escapeHtml(labels.searchPlaceholder || 'Search titles, text, or #tags...')}" autocomplete="off" />
       </div>
       <div class="tag-filter-bar" role="tablist" aria-label="Filter archive by tag">
-        <button class="tag-filter-btn is-active" type="button" data-archive-tag="all">All (${essays.length})</button>
+        <button class="tag-filter-btn is-active" type="button" data-archive-tag="all">${escapeHtml(labels.allFilterLabel || 'All')} (${essays.length})</button>
         ${allTags
           .map(
             (t) =>
@@ -607,8 +749,8 @@ export function renderArchivePage(config, essays, allTags = []) {
   return renderBaseHtml({
     config,
     root: '../',
-    pageTitle: 'Archive',
-    description: "Chronological archive and search index for Plato's Garden.",
+    pageTitle: labels.archiveHeading || 'Archive',
+    description: `Chronological archive and search index for ${config.title}.`,
     canonicalPath: '/archive/',
     activeNav: 'archive',
     bodyClass: 'page-archive',
@@ -617,16 +759,22 @@ export function renderArchivePage(config, essays, allTags = []) {
 }
 
 export function renderAboutPage(config, essays) {
+  const aboutBodyRaw =
+    config.aboutBody ||
+    `**${config.title}** is a personal publication for essays and notes. It is built as static HTML with zero trackers or cookies.`;
+  const renderedAbout = renderMarkdown(aboutBodyRaw, { dropcap: false });
+
   const mainHtml = `
     <article class="about-layout">
       <header class="page-intro">
-        <p class="section-kicker">Colophon</p>
+        <p class="section-kicker">${escapeHtml(smartTypography(config.aboutKicker || 'Colophon'))}</p>
         <h1 class="page-heading">${escapeHtml(smartTypography(config.aboutHeading || 'About'))}</h1>
         <p class="page-lead">${escapeHtml(smartTypography(config.tagline))}</p>
       </header>
 
       <div class="about-prose">
-        <p><strong>${escapeHtml(smartTypography(config.title))}</strong> is a personal publication for essays and notes on philosophy, politics, and the humanities. It is built as static HTML with zero trackers, cookies, or algorithmic feeds.</p>
+        ${renderedAbout.html}
+        ${renderedAbout.footnotesHtml || ''}
 
         <hr class="section-break" aria-hidden="true" />
 
@@ -643,11 +791,39 @@ export function renderAboutPage(config, essays) {
   return renderBaseHtml({
     config,
     root: '../',
-    pageTitle: 'About',
+    pageTitle: config.aboutHeading || 'About',
     description: `About ${config.title}.`,
     canonicalPath: '/about/',
     activeNav: 'about',
     bodyClass: 'page-about',
+    mainHtml
+  });
+}
+
+export function renderCustomPage(config, page) {
+  const mainHtml = `
+    <article class="about-layout">
+      <header class="page-intro">
+        ${page.kicker ? `<p class="section-kicker">${escapeHtml(smartTypography(page.kicker))}</p>` : ''}
+        <h1 class="page-heading">${escapeHtml(smartTypography(page.title))}</h1>
+        ${page.subtitle ? `<p class="page-lead">${escapeHtml(smartTypography(page.subtitle))}</p>` : ''}
+      </header>
+
+      <div class="about-prose">
+        ${page.html}
+        ${page.footnotesHtml || ''}
+      </div>
+    </article>
+  `;
+
+  return renderBaseHtml({
+    config,
+    root: '../',
+    pageTitle: smartTypography(page.title),
+    description: page.subtitle || page.excerpt,
+    canonicalPath: `/${page.slug}/`,
+    activeNav: page.slug,
+    bodyClass: 'page-custom',
     mainHtml
   });
 }
@@ -685,9 +861,9 @@ ${items}
 `;
 }
 
-export function renderSitemap(config, essays) {
+export function renderSitemap(config, essays, customPages = []) {
   const baseUrl = String(config.siteUrl || 'https://example.com').replace(/\/+$/, '');
-  const staticUrls = ['', '/tags/', '/archive/', '/about/'];
+  const staticUrls = ['', '/tags/', '/archive/', '/about/', ...customPages.map((p) => `/${p.slug}/`)];
   const urls = [
     ...staticUrls.map((p) => `  <url><loc>${escapeHtml(`${baseUrl}${p}`)}</loc></url>`),
     ...essays.map(

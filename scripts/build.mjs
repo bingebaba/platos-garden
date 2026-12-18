@@ -5,6 +5,7 @@ import { parseFrontmatter, parseTags, renderMarkdown, slugify } from './markdown
 import {
   renderAboutPage,
   renderArchivePage,
+  renderCustomPage,
   renderEssayPage,
   renderHomePage,
   renderRssFeed,
@@ -15,6 +16,19 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 export const DEFAULT_ROOT_DIR = path.resolve(__dirname, '..');
+
+export const RESERVED_PAGE_SLUGS = new Set([
+  'assets',
+  'essays',
+  'tags',
+  'archive',
+  'about',
+  'images',
+  'studio',
+  'login',
+  'api',
+  'admin-assets'
+]);
 
 async function ensureDir(dirPath) {
   await fs.mkdir(dirPath, { recursive: true });
@@ -121,12 +135,58 @@ export async function loadWritings(rootDir = DEFAULT_ROOT_DIR, { includeDrafts =
   return { config, essays, allTags };
 }
 
+export async function loadPages(rootDir = DEFAULT_ROOT_DIR, { includeDrafts = false } = {}) {
+  const pagesDir = path.join(rootDir, 'pages');
+  await ensureDir(pagesDir);
+  const files = (await fs.readdir(pagesDir)).filter((f) => f.endsWith('.md'));
+
+  const pages = [];
+  const usedSlugs = new Set(RESERVED_PAGE_SLUGS);
+
+  for (const file of files) {
+    const filePath = path.join(pagesDir, file);
+    const raw = await fs.readFile(filePath, 'utf8');
+    const { meta, content } = parseFrontmatter(raw);
+
+    if (!includeDrafts && String(meta.status || '').toLowerCase() === 'draft') {
+      continue;
+    }
+
+    let slug = slugify(meta.slug || file.replace(/\.md$/i, ''));
+    if (RESERVED_PAGE_SLUGS.has(slug)) {
+      slug = `${slug}-page`;
+    }
+    while (usedSlugs.has(slug)) {
+      slug = `${slug}-2`;
+    }
+    usedSlugs.add(slug);
+
+    const rendered = renderMarkdown(content, { dropcap: false });
+    pages.push({
+      fileName: file,
+      slug,
+      title: String(meta.title || file.replace(/\.md$/i, '')).trim(),
+      subtitle: meta.subtitle ? String(meta.subtitle).trim() : '',
+      kicker: meta.kicker ? String(meta.kicker).trim() : '',
+      status: String(meta.status || 'published').toLowerCase(),
+      html: rendered.html,
+      footnotesHtml: rendered.footnotesHtml,
+      excerpt: rendered.excerpt,
+      rawMarkdown: raw
+    });
+  }
+
+  pages.sort((a, b) => a.title.localeCompare(b.title));
+  return pages;
+}
+
 /**
  * Generates the pure public static site into dist/.
  * Intentionally excludes any Studio, Login, or Admin routes/assets.
  */
 export async function buildSite({ rootDir = DEFAULT_ROOT_DIR, includeDrafts = false } = {}) {
   const { config, essays, allTags } = await loadWritings(rootDir, { includeDrafts });
+  const customPages = await loadPages(rootDir, { includeDrafts });
   const distDir = path.join(rootDir, 'dist');
 
   await fs.rm(distDir, { recursive: true, force: true });
@@ -145,6 +205,12 @@ export async function buildSite({ rootDir = DEFAULT_ROOT_DIR, includeDrafts = fa
   await fs.writeFile(path.join(distDir, 'tags', 'index.html'), renderTagsPage(config, essays, allTags), 'utf8');
   await fs.writeFile(path.join(distDir, 'archive', 'index.html'), renderArchivePage(config, essays, allTags), 'utf8');
   await fs.writeFile(path.join(distDir, 'about', 'index.html'), renderAboutPage(config, essays), 'utf8');
+
+  for (const page of customPages) {
+    const pageDir = path.join(distDir, page.slug);
+    await ensureDir(pageDir);
+    await fs.writeFile(path.join(pageDir, 'index.html'), renderCustomPage(config, page), 'utf8');
+  }
 
   for (let i = 0; i < essays.length; i += 1) {
     const essay = essays[i];
@@ -169,7 +235,7 @@ export async function buildSite({ rootDir = DEFAULT_ROOT_DIR, includeDrafts = fa
   }
 
   await fs.writeFile(path.join(distDir, 'rss.xml'), renderRssFeed(config, essays), 'utf8');
-  await fs.writeFile(path.join(distDir, 'sitemap.xml'), renderSitemap(config, essays), 'utf8');
+  await fs.writeFile(path.join(distDir, 'sitemap.xml'), renderSitemap(config, essays, customPages), 'utf8');
   await fs.writeFile(path.join(distDir, '.nojekyll'), '', 'utf8');
 
   const rawDomain = String(config.customDomain || '')
@@ -181,7 +247,7 @@ export async function buildSite({ rootDir = DEFAULT_ROOT_DIR, includeDrafts = fa
     await fs.writeFile(path.join(distDir, 'CNAME'), `${rawDomain}\n`, 'utf8');
   }
 
-  return { count: essays.length, distDir };
+  return { count: essays.length, pagesCount: customPages.length, distDir };
 }
 
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === __filename;
@@ -190,5 +256,5 @@ if (isDirectRun) {
   const start = Date.now();
   const result = await buildSite({ includeDrafts });
   const elapsed = Date.now() - start;
-  console.log(`Built Plato's Garden (${result.count} essays) into dist/ in ${elapsed}ms.`);
+  console.log(`Built Plato's Garden (${result.count} essays, ${result.pagesCount} pages) into dist/ in ${elapsed}ms.`);
 }

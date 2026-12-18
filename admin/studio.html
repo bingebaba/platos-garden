@@ -19,8 +19,9 @@
 
     <nav class="topbar-tabs" role="tablist" aria-label="Studio Sections">
       <button class="tab-btn is-active" type="button" data-tab="posts" role="tab" aria-selected="true">Essays &amp; Drafts</button>
-      <button class="tab-btn" type="button" data-tab="headers" role="tab" aria-selected="false">Titles &amp; Headers</button>
-      <button class="tab-btn" type="button" data-tab="layout" role="tab" aria-selected="false">Layout &amp; Design</button>
+      <button class="tab-btn" type="button" data-tab="headers" role="tab" aria-selected="false">Pages &amp; Copy</button>
+      <button class="tab-btn" type="button" data-tab="layout" role="tab" aria-selected="false">Layout &amp; Appearance</button>
+      <button class="tab-btn" type="button" data-tab="media" role="tab" aria-selected="false">Media</button>
       <button class="tab-btn" type="button" data-tab="publish" role="tab" aria-selected="false">Publish to GitHub</button>
     </nav>
 
@@ -108,8 +109,11 @@
               <button type="button" data-md="quote">Blockquote</button>
               <button type="button" data-md="italic">Italic</button>
               <button type="button" data-md="bold">Bold</button>
+              <button type="button" data-md="link">Link</button>
               <button type="button" data-md="footnote">Footnote [^1]</button>
               <button type="button" data-md="divider">Divider ---</button>
+              <button type="button" id="insert-image-btn">Upload &amp; Insert Image</button>
+              <input id="inline-image-input" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.svg" hidden />
             </div>
 
             <textarea class="markdown-input" id="p-body" placeholder="Write your essay in Markdown…"></textarea>
@@ -134,14 +138,14 @@
     </div>
   </section>
 
-  <!-- TAB 2: TITLES & HEADERS -->
+  <!-- TAB 2: PAGES & COPY -->
   <section class="tab-panel" id="tab-headers" hidden>
     <div class="config-split">
       <div class="config-panel">
         <div class="sidebar-top">
           <div>
-            <h2>Titles, Headers &amp; Copy</h2>
-            <p class="config-panel-sub">Edit site title, header navigation labels, index headings, and author metadata.</p>
+            <h2>Pages, Headers &amp; Copy</h2>
+            <p class="config-panel-sub">Edit site identity, navigation links, About page Markdown, labels, and custom pages.</p>
           </div>
           <button class="btn-primary" id="save-headers-btn" type="button">Save &amp; Rebuild</button>
         </div>
@@ -154,8 +158,16 @@
               <input id="c-title" type="text" />
             </label>
             <label class="field">
+              <span>Brand Monogram (2 letters)</span>
+              <input id="c-monogram" type="text" maxlength="3" placeholder="PG" />
+            </label>
+            <label class="field">
               <span>Header Subtitle (under title)</span>
               <input id="c-brand-sub" type="text" />
+            </label>
+            <label class="field field-inline-check">
+              <input id="c-show-mark" type="checkbox" />
+              <span>Show Monogram Square</span>
             </label>
             <label class="field field-full">
               <span>Meta Subtitle (HTML Title Tag)</span>
@@ -169,53 +181,72 @@
         </div>
 
         <div class="group-block">
-          <h3>Header Navigation Links</h3>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+            <h3 style="margin:0;">Header &amp; Footer Navigation</h3>
+            <button class="btn-secondary" id="add-nav-link-btn" type="button">+ Add Custom Link</button>
+          </div>
           <div id="nav-editor-rows"></div>
         </div>
 
         <div class="group-block">
-          <h3>Intro &amp; Section Headings</h3>
+          <h3>Home &amp; Index Copy</h3>
           <div class="meta-grid">
-            <label class="field field-full">
+            <label class="field">
               <span>Intro Kicker (optional)</span>
-              <input id="c-hero-eyebrow" type="text" placeholder="Leave blank for cleaner header" />
+              <input id="c-hero-eyebrow" type="text" placeholder="Leave blank for minimal header" />
             </label>
             <label class="field">
               <span>Main Page Heading</span>
               <input id="c-hero-title" type="text" />
-            </label>
-            <label class="field">
-              <span>About Page Heading</span>
-              <input id="c-about-heading" type="text" />
             </label>
             <label class="field field-full">
               <span>Site Summary / Tagline</span>
               <textarea id="c-tagline" rows="2"></textarea>
             </label>
             <label class="field">
-              <span>Pinned Section Label</span>
+              <span>Pinned Card Label</span>
               <input id="c-featured-label" type="text" />
             </label>
             <label class="field">
               <span>Index Kicker</span>
               <input id="c-ledger-kicker" type="text" />
             </label>
-            <label class="field field-full">
-              <span>Index Main Heading</span>
+            <label class="field">
+              <span>Index Heading</span>
               <input id="c-ledger-heading" type="text" />
+            </label>
+            <label class="field">
+              <span>All Filter Label</span>
+              <input id="c-label-all" type="text" />
+            </label>
+            <label class="field field-full">
+              <span>Search Input Placeholder</span>
+              <input id="c-label-search" type="text" />
             </label>
           </div>
         </div>
 
         <div class="group-block">
-          <h3>Author Details</h3>
+          <h3>About Page Content (Markdown)</h3>
           <div class="meta-grid">
+            <label class="field">
+              <span>About Kicker</span>
+              <input id="c-about-kicker" type="text" />
+            </label>
+            <label class="field">
+              <span>About Heading</span>
+              <input id="c-about-heading" type="text" />
+            </label>
+            <label class="field field-full">
+              <span>About Body (Markdown supported)</span>
+              <textarea id="c-about-body" rows="5"></textarea>
+            </label>
             <label class="field">
               <span>Author Name</span>
               <input id="c-author-name" type="text" />
             </label>
             <label class="field">
-              <span>Location (optional)</span>
+              <span>Author Location (optional)</span>
               <input id="c-author-loc" type="text" />
             </label>
             <label class="field field-full">
@@ -224,11 +255,114 @@
             </label>
           </div>
         </div>
+
+        <div class="group-block">
+          <h3>Tags, Archive &amp; Reader Labels</h3>
+          <div class="meta-grid">
+            <label class="field">
+              <span>Tags Page Heading</span>
+              <input id="c-label-tags-heading" type="text" />
+            </label>
+            <label class="field">
+              <span>Tags Page Kicker</span>
+              <input id="c-label-tags-kicker" type="text" />
+            </label>
+            <label class="field field-full">
+              <span>Tags Page Lead</span>
+              <input id="c-label-tags-lead" type="text" />
+            </label>
+            <label class="field">
+              <span>Archive Page Heading</span>
+              <input id="c-label-archive-heading" type="text" />
+            </label>
+            <label class="field">
+              <span>Archive Page Kicker</span>
+              <input id="c-label-archive-kicker" type="text" />
+            </label>
+            <label class="field field-full">
+              <span>Archive Page Lead</span>
+              <input id="c-label-archive-lead" type="text" />
+            </label>
+            <label class="field">
+              <span>Back Link Label</span>
+              <input id="c-label-back" type="text" />
+            </label>
+            <label class="field">
+              <span>Focus Button Label</span>
+              <input id="c-label-focus" type="text" />
+            </label>
+            <label class="field">
+              <span>Contents Label</span>
+              <input id="c-label-toc" type="text" />
+            </label>
+            <label class="field">
+              <span>Related Section Label</span>
+              <input id="c-label-related" type="text" />
+            </label>
+            <label class="field">
+              <span>Previous Essay Label</span>
+              <input id="c-label-prev" type="text" />
+            </label>
+            <label class="field">
+              <span>Next Essay Label</span>
+              <input id="c-label-next" type="text" />
+            </label>
+          </div>
+        </div>
+
+        <div class="group-block">
+          <h3>Custom Standalone Pages (e.g. Reading List, Contact, Notes)</h3>
+          <div class="custom-pages-bar">
+            <select id="cp-select" aria-label="Select custom page">
+              <option value="">— Create New Custom Page —</option>
+            </select>
+            <button class="btn-secondary" id="cp-new-btn" type="button">+ New Page</button>
+            <button class="btn-secondary" id="cp-add-nav-btn" type="button" hidden>Add to Nav</button>
+            <button class="btn-danger" id="cp-delete-btn" type="button" hidden>Delete Page</button>
+          </div>
+          <div class="meta-grid">
+            <label class="field">
+              <span>Page Title</span>
+              <input id="cp-title" type="text" placeholder="Reading List" />
+            </label>
+            <label class="field">
+              <span>URL Slug</span>
+              <input id="cp-slug" type="text" placeholder="reading-list" />
+            </label>
+            <label class="field">
+              <span>Kicker (optional)</span>
+              <input id="cp-kicker" type="text" placeholder="Index" />
+            </label>
+            <label class="field">
+              <span>Status</span>
+              <select id="cp-status">
+                <option value="published">Published</option>
+                <option value="draft">Draft</option>
+              </select>
+            </label>
+            <label class="field field-full">
+              <span>Subtitle (optional)</span>
+              <input id="cp-subtitle" type="text" placeholder="Books and essays I return to." />
+            </label>
+            <label class="field field-full">
+              <span>Page Content (Markdown)</span>
+              <textarea id="cp-body" rows="6" placeholder="Write page content in Markdown..."></textarea>
+            </label>
+          </div>
+          <div style="margin-top:0.75rem; display:flex; gap:0.5rem;">
+            <button class="btn-primary" id="cp-save-btn" type="button">Save Custom Page &amp; Rebuild</button>
+          </div>
+        </div>
       </div>
 
       <div class="iframe-card">
         <div class="iframe-bar">
-          <span>Live Public Site Preview</span>
+          <select id="headers-preview-route" style="background:var(--bg); border:1px solid var(--rule); padding:0.25rem 0.45rem; font-size:0.76rem;">
+            <option value="/">Home (/)</option>
+            <option value="/tags/index.html">Tags (/tags/)</option>
+            <option value="/archive/index.html">Archive (/archive/)</option>
+            <option value="/about/index.html">About (/about/)</option>
+          </select>
           <button class="btn-secondary" type="button" data-refresh-frame="headers-frame">Refresh ↻</button>
         </div>
         <iframe class="preview-iframe" id="headers-frame" src="/"></iframe>
@@ -236,20 +370,31 @@
     </div>
   </section>
 
-  <!-- TAB 3: LAYOUT & DESIGN -->
+  <!-- TAB 3: LAYOUT & APPEARANCE -->
   <section class="tab-panel" id="tab-layout" hidden>
     <div class="config-split">
       <div class="config-panel">
         <div class="sidebar-top">
           <div>
-            <h2>Layout &amp; Design</h2>
-            <p class="config-panel-sub">Control layout structure, header alignment, reading width, and colors.</p>
+            <h2>Layout &amp; Appearance</h2>
+            <p class="config-panel-sub">Customize typography, layout structure, section visibility, colors, and custom CSS.</p>
           </div>
           <button class="btn-primary" id="save-layout-btn" type="button">Save &amp; Rebuild</button>
         </div>
 
         <div class="group-block">
-          <h3>Structure &amp; Proportions</h3>
+          <h3>Quick Theme Presets</h3>
+          <div class="preset-row">
+            <button class="preset-btn" type="button" data-preset="utilitarian">Utilitarian Paper</button>
+            <button class="preset-btn" type="button" data-preset="crisp-white">Crisp White</button>
+            <button class="preset-btn" type="button" data-preset="warm-notebook">Warm Notebook</button>
+            <button class="preset-btn" type="button" data-preset="technical-slate">Technical Slate</button>
+            <button class="preset-btn" type="button" data-preset="ink-obsidian">Dark Default</button>
+          </div>
+        </div>
+
+        <div class="group-block">
+          <h3>Structure &amp; Typography</h3>
           <div class="meta-grid">
             <label class="field">
               <span>Header Style</span>
@@ -261,8 +406,18 @@
             <label class="field">
               <span>Home Page Layout</span>
               <select id="l-home-layout">
-                <option value="utilitarian">Utilitarian Index (Date + Title + Tags)</option>
+                <option value="utilitarian">Utilitarian List (Date + Title + Tags)</option>
                 <option value="editorial-grid">Two-Column Cards Grid</option>
+                <option value="compact">Compact Archive (Date + Title Only)</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Font Pairing</span>
+              <select id="l-font-preset">
+                <option value="utilitarian">IBM Plex Sans + Newsreader Serif</option>
+                <option value="editorial-serif">Source Serif 4 + Plus Jakarta Sans</option>
+                <option value="modern-sans">Inter Clean Sans</option>
+                <option value="technical-mono">IBM Plex Mono + IBM Plex Sans</option>
               </select>
             </label>
             <label class="field">
@@ -273,6 +428,14 @@
               </select>
             </label>
             <label class="field">
+              <span>Prose Size (<strong id="l-prose-px-val">18</strong>px)</span>
+              <input id="l-prose-px" type="range" min="15" max="22" step="1" value="18" />
+            </label>
+            <label class="field">
+              <span>Line Height (<strong id="l-line-height-val">1.72</strong>)</span>
+              <input id="l-line-height" type="range" min="1.45" max="1.95" step="0.03" value="1.72" />
+            </label>
+            <label class="field">
               <span>Essay Reading Width</span>
               <select id="l-prose-width">
                 <option value="narrow">Narrow (36rem)</option>
@@ -280,47 +443,145 @@
                 <option value="wide">Wide (47rem)</option>
               </select>
             </label>
+            <label class="field">
+              <span>Page Container Width</span>
+              <select id="l-container-width">
+                <option value="narrow">Compact (840px)</option>
+                <option value="standard">Standard (1040px)</option>
+                <option value="wide">Wide (1200px)</option>
+              </select>
+            </label>
           </div>
         </div>
 
         <div class="group-block">
-          <h3>Sections &amp; Features</h3>
+          <h3>Header &amp; Home Elements</h3>
           <div class="toggle-list">
-            <label class="toggle-item"><input id="l-show-intro" type="checkbox" /> Show Intro Block</label>
-            <label class="toggle-item"><input id="l-show-tagbar" type="checkbox" /> Show Search &amp; Tag Bar</label>
-            <label class="toggle-item"><input id="l-show-featured" type="checkbox" /> Show Pinned Card</label>
+            <label class="toggle-item"><input id="l-sticky-header" type="checkbox" /> Sticky Header</label>
+            <label class="toggle-item"><input id="l-show-brand-sub" type="checkbox" /> Header Subtitle</label>
+            <label class="toggle-item"><input id="l-show-theme-toggle" type="checkbox" /> Light/Dark Button</label>
+            <label class="toggle-item"><input id="l-show-intro" type="checkbox" /> Home Intro Block</label>
+            <label class="toggle-item"><input id="l-show-search" type="checkbox" /> Search Input</label>
+            <label class="toggle-item"><input id="l-show-tagbar" type="checkbox" /> Clickable Tag Bar</label>
+            <label class="toggle-item"><input id="l-show-subtitles" type="checkbox" /> Index Subtitles</label>
+            <label class="toggle-item"><input id="l-show-entry-tags" type="checkbox" /> Inline Essay Tags</label>
+            <label class="toggle-item"><input id="l-show-readtime" type="checkbox" /> Reading Time</label>
+            <label class="toggle-item"><input id="l-show-featured" type="checkbox" /> Pinned Featured Card</label>
+          </div>
+        </div>
+
+        <div class="group-block">
+          <h3>Essay Reader Elements</h3>
+          <div class="toggle-list">
+            <label class="toggle-item"><input id="l-show-progress" type="checkbox" /> Reading Progress Bar</label>
+            <label class="toggle-item"><input id="l-show-toc" type="checkbox" /> Auto Table of Contents</label>
+            <label class="toggle-item"><input id="l-show-wordcount" type="checkbox" /> Word Count</label>
             <label class="toggle-item"><input id="l-dropcaps" type="checkbox" /> Opening Drop Caps</label>
             <label class="toggle-item"><input id="l-sidenotes" type="checkbox" /> Desktop Margin Sidenotes</label>
+            <label class="toggle-item"><input id="l-show-related" type="checkbox" /> Related by Tag</label>
+            <label class="toggle-item"><input id="l-show-neighbors" type="checkbox" /> Previous / Next Links</label>
           </div>
         </div>
 
         <div class="group-block">
-          <h3>Color Tokens (Light Mode)</h3>
-          <div class="color-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+          <h3>Light Mode Colors</h3>
+          <div class="color-grid">
             <label class="field">
-              <span>Paper Background</span>
+              <span>Background</span>
               <div class="color-input-wrap">
                 <input id="l-color-bg" type="color" value="#FAF9F5" />
                 <span id="l-color-bg-hex">#FAF9F5</span>
               </div>
             </label>
             <label class="field">
-              <span>Primary Accent</span>
+              <span>Surface / Cards</span>
+              <div class="color-input-wrap">
+                <input id="l-color-surface" type="color" value="#F1EFE9" />
+                <span id="l-color-surface-hex">#F1EFE9</span>
+              </div>
+            </label>
+            <label class="field">
+              <span>Primary Ink</span>
+              <div class="color-input-wrap">
+                <input id="l-color-ink" type="color" value="#171715" />
+                <span id="l-color-ink-hex">#171715</span>
+              </div>
+            </label>
+            <label class="field">
+              <span>Muted Ink</span>
+              <div class="color-input-wrap">
+                <input id="l-color-muted" type="color" value="#6E6C65" />
+                <span id="l-color-muted-hex">#6E6C65</span>
+              </div>
+            </label>
+            <label class="field">
+              <span>Accent</span>
               <div class="color-input-wrap">
                 <input id="l-color-accent" type="color" value="#2F4A43" />
                 <span id="l-color-accent-hex">#2F4A43</span>
               </div>
             </label>
           </div>
-          <div style="margin-top: 0.9rem;">
-            <button class="btn-secondary" id="reset-colors-btn" type="button">Reset Default Palette</button>
+        </div>
+
+        <div class="group-block">
+          <h3>Dark Mode Colors</h3>
+          <div class="color-grid">
+            <label class="field">
+              <span>Background</span>
+              <div class="color-input-wrap">
+                <input id="l-dark-bg" type="color" value="#131413" />
+                <span id="l-dark-bg-hex">#131413</span>
+              </div>
+            </label>
+            <label class="field">
+              <span>Surface / Cards</span>
+              <div class="color-input-wrap">
+                <input id="l-dark-surface" type="color" value="#1B1C1A" />
+                <span id="l-dark-surface-hex">#1B1C1A</span>
+              </div>
+            </label>
+            <label class="field">
+              <span>Primary Ink</span>
+              <div class="color-input-wrap">
+                <input id="l-dark-ink" type="color" value="#E7E6E1" />
+                <span id="l-dark-ink-hex">#E7E6E1</span>
+              </div>
+            </label>
+            <label class="field">
+              <span>Muted Ink</span>
+              <div class="color-input-wrap">
+                <input id="l-dark-muted" type="color" value="#8A8880" />
+                <span id="l-dark-muted-hex">#8A8880</span>
+              </div>
+            </label>
+            <label class="field">
+              <span>Accent</span>
+              <div class="color-input-wrap">
+                <input id="l-dark-accent" type="color" value="#82A89C" />
+                <span id="l-dark-accent-hex">#82A89C</span>
+              </div>
+            </label>
           </div>
+        </div>
+
+        <div class="group-block">
+          <h3>Custom CSS (Advanced)</h3>
+          <label class="field">
+            <span>Injected after theme stylesheet on public pages</span>
+            <textarea id="l-custom-css" rows="4" style="font-family:var(--font-mono); font-size:0.8rem;" placeholder="/* e.g. .entry-title { font-weight: 500; } */"></textarea>
+          </label>
         </div>
       </div>
 
       <div class="iframe-card">
         <div class="iframe-bar">
-          <span>Live Public Site Preview</span>
+          <select id="layout-preview-route" style="background:var(--bg); border:1px solid var(--rule); padding:0.25rem 0.45rem; font-size:0.76rem;">
+            <option value="/">Home (/)</option>
+            <option value="/tags/index.html">Tags (/tags/)</option>
+            <option value="/archive/index.html">Archive (/archive/)</option>
+            <option value="/about/index.html">About (/about/)</option>
+          </select>
           <button class="btn-secondary" type="button" data-refresh-frame="layout-frame">Refresh ↻</button>
         </div>
         <iframe class="preview-iframe" id="layout-frame" src="/"></iframe>
@@ -328,7 +589,20 @@
     </div>
   </section>
 
-  <!-- TAB 4: PUBLISH TO GITHUB -->
+  <!-- TAB 4: MEDIA LIBRARY -->
+  <section class="tab-panel" id="tab-media" hidden>
+    <div class="media-wrap">
+      <div class="media-dropzone" id="media-dropzone">
+        <h2 style="font-family:var(--font-display); font-weight:500; margin:0 0 0.4rem;">Image Library</h2>
+        <p style="font-size:0.84rem; color:var(--muted); margin:0 0 0.9rem;">Upload PNG, JPG, WEBP, GIF, or SVG images (up to 6 MB) into <code>writings/images/</code>.</p>
+        <input id="media-file-input" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.svg" multiple hidden />
+        <button class="btn-primary" id="media-upload-btn" type="button">Choose Image(s) to Upload</button>
+      </div>
+      <div class="media-grid" id="media-grid"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: PUBLISH TO GITHUB -->
   <section class="tab-panel" id="tab-publish" hidden>
     <div class="publish-wrap">
       <div class="publish-card">

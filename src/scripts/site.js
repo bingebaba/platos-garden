@@ -253,17 +253,18 @@
     updateProgress();
   }
 
-  let fontScale = 1.15;
+  const baseComputed = parseFloat(getComputedStyle(root).getPropertyValue('--prose-size')) || 1.125;
+  let fontScale = baseComputed;
   try {
     const storedScale = Number(localStorage.getItem('pg-font-scale'));
-    if (storedScale >= 1.0 && storedScale <= 1.45) {
+    if (storedScale >= 0.9 && storedScale <= 1.55) {
       fontScale = storedScale;
       root.style.setProperty('--prose-size', `${fontScale}rem`);
     }
   } catch {}
 
   const adjustFont = (delta) => {
-    fontScale = Math.min(1.4, Math.max(1.0, Number((fontScale + delta).toFixed(4))));
+    fontScale = Math.min(1.55, Math.max(0.95, Number((fontScale + delta).toFixed(4))));
     root.style.setProperty('--prose-size', `${fontScale}rem`);
     try {
       localStorage.setItem('pg-font-scale', String(fontScale));

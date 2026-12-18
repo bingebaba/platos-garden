@@ -14,7 +14,7 @@ import {
   saveAdminCredentials,
   verifyPassword
 } from './auth.mjs';
-import { buildSite, DEFAULT_ROOT_DIR, loadWritings } from './build.mjs';
+import { buildSite, DEFAULT_ROOT_DIR, loadPages, loadWritings, RESERVED_PAGE_SLUGS } from './build.mjs';
 import { slugify } from './markdown.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -60,12 +60,12 @@ function redirect(res, location) {
   res.end();
 }
 
-async function readJsonBody(req) {
+async function readJsonBody(req, maxBytes = 8 * 1024 * 1024) {
   const chunks = [];
   let total = 0;
   for await (const chunk of req) {
     total += chunk.length;
-    if (total > 2 * 1024 * 1024) {
+    if (total > maxBytes) {
       throw new Error('Request body too large');
     }
     chunks.push(chunk);
@@ -106,6 +106,10 @@ function isValidMarkdownFileName(name = '') {
   return /^[a-z0-9][a-z0-9-]*\.md$/.test(String(name));
 }
 
+function isValidImageFileName(name = '') {
+  return /^[a-z0-9][a-z0-9-]*\.(png|jpg|jpeg|webp|gif|svg)$/i.test(String(name));
+}
+
 await buildSite({ rootDir, includeDrafts: false });
 
 let rebuildTimer = null;
@@ -121,7 +125,7 @@ const scheduleRebuild = () => {
   }, 120);
 };
 
-for (const watchTarget of ['writings', 'src', 'site.config.json']) {
+for (const watchTarget of ['writings', 'pages', 'src', 'site.config.json']) {
   const full = path.join(rootDir, watchTarget);
   if (fsSync.existsSync(full)) {
     fsSync.watch(full, { recursive: true }, scheduleRebuild);
@@ -328,6 +332,7 @@ const server = http.createServer(async (req, res) => {
           ...current,
           ...body.config,
           author: { ...(current.author || {}), ...(body.config.author || {}) },
+          labels: { ...(current.labels || {}), ...(body.config.labels || {}) },
           layout: { ...(current.layout || {}), ...(body.config.layout || {}) }
         };
         await fs.writeFile(configPath, JSON.stringify(next, null, 2) + '\n', 'utf8');
@@ -335,6 +340,135 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { ok: true, config: next });
       } catch (err) {
         return sendJson(res, 400, { ok: false, error: err.message });
+      }
+    }
+
+    // Custom Pages CRUD
+    if (req.method === 'GET' && pathname === '/api/pages') {
+      try {
+        const pages = await loadPages(rootDir, { includeDrafts: true });
+        return sendJson(res, 200, { ok: true, pages });
+      } catch (err) {
+        return sendJson(res, 500, { ok: false, error: err.message });
+      }
+    }
+
+    if (req.method === 'POST' && pathname === '/api/pages') {
+      try {
+        const body = await readJsonBody(req);
+        const rawName = String(body.fileName || '').replace(/\.md$/i, '');
+        let safeStem = slugify(rawName);
+        if (RESERVED_PAGE_SLUGS.has(safeStem)) {
+          safeStem = `${safeStem}-page`;
+        }
+        const fileName = `${safeStem}.md`;
+        const markdown = String(body.markdown || '');
+        if (!markdown.trim()) {
+          return sendJson(res, 400, { ok: false, error: 'Page content cannot be empty.' });
+        }
+        const targetPath = path.join(rootDir, 'pages', fileName);
+        await fs.mkdir(path.dirname(targetPath), { recursive: true });
+        await fs.writeFile(targetPath, markdown, 'utf8');
+
+        const original = String(body.originalFileName || '').trim();
+        if (original && original !== fileName && isValidMarkdownFileName(original)) {
+          await fs.rm(path.join(rootDir, 'pages', original), { force: true });
+        }
+
+        await buildSite({ rootDir: DEFAULT_ROOT_DIR, includeDrafts: false });
+        return sendJson(res, 200, { ok: true, fileName, slug: safeStem });
+      } catch (err) {
+        return sendJson(res, 400, { ok: false, error: err.message });
+      }
+    }
+
+    if (req.method === 'DELETE' && pathname.startsWith('/api/pages/')) {
+      const targetName = pathname.slice('/api/pages/'.length);
+      if (!isValidMarkdownFileName(targetName)) {
+        return sendJson(res, 400, { ok: false, error: 'Invalid page filename.' });
+      }
+      try {
+        await fs.rm(path.join(rootDir, 'pages', targetName), { force: true });
+        await buildSite({ rootDir: DEFAULT_ROOT_DIR, includeDrafts: false });
+        return sendJson(res, 200, { ok: true });
+      } catch (err) {
+        return sendJson(res, 500, { ok: false, error: err.message });
+      }
+    }
+
+    // Media / Image Library CRUD
+    if (req.method === 'GET' && pathname === '/api/media') {
+      try {
+        const imgDir = path.join(rootDir, 'writings', 'images');
+        await fs.mkdir(imgDir, { recursive: true });
+        const entries = await fs.readdir(imgDir, { withFileTypes: true });
+        const images = [];
+        for (const entry of entries) {
+          if (!entry.isFile() || !isValidImageFileName(entry.name)) continue;
+          const st = await fs.stat(path.join(imgDir, entry.name));
+          images.push({
+            fileName: entry.name,
+            sizeBytes: st.size,
+            url: `/images/${entry.name}`,
+            essayMarkdown: `![${entry.name.replace(/\.[^.]+$/, '')}](../../images/${entry.name})`,
+            pageMarkdown: `![${entry.name.replace(/\.[^.]+$/, '')}](../images/${entry.name})`
+          });
+        }
+        images.sort((a, b) => a.fileName.localeCompare(b.fileName));
+        return sendJson(res, 200, { ok: true, images });
+      } catch (err) {
+        return sendJson(res, 500, { ok: false, error: err.message });
+      }
+    }
+
+    if (req.method === 'POST' && pathname === '/api/media') {
+      try {
+        const body = await readJsonBody(req, 10 * 1024 * 1024);
+        const origName = String(body.fileName || '').trim();
+        const extMatch = origName.match(/\.(png|jpg|jpeg|webp|gif|svg)$/i);
+        if (!extMatch) {
+          return sendJson(res, 400, { ok: false, error: 'Unsupported file type. Use PNG, JPG, WEBP, GIF, or SVG.' });
+        }
+        const ext = extMatch[0].toLowerCase();
+        const stem = slugify(origName.slice(0, -ext.length));
+        const safeName = `${stem}${ext}`;
+
+        const rawData = String(body.dataBase64 || '').replace(/^data:[^;]+;base64,/, '');
+        if (!rawData) {
+          return sendJson(res, 400, { ok: false, error: 'No image data received.' });
+        }
+        const buf = Buffer.from(rawData, 'base64');
+        if (buf.length > 6 * 1024 * 1024) {
+          return sendJson(res, 400, { ok: false, error: 'Image file must be under 6 MB.' });
+        }
+
+        const imgDir = path.join(rootDir, 'writings', 'images');
+        await fs.mkdir(imgDir, { recursive: true });
+        await fs.writeFile(path.join(imgDir, safeName), buf);
+        await buildSite({ rootDir: DEFAULT_ROOT_DIR, includeDrafts: false });
+
+        return sendJson(res, 200, {
+          ok: true,
+          fileName: safeName,
+          url: `/images/${safeName}`,
+          essayMarkdown: `![${stem}](../../images/${safeName})`
+        });
+      } catch (err) {
+        return sendJson(res, 400, { ok: false, error: err.message });
+      }
+    }
+
+    if (req.method === 'DELETE' && pathname.startsWith('/api/media/')) {
+      const targetName = pathname.slice('/api/media/'.length);
+      if (!isValidImageFileName(targetName)) {
+        return sendJson(res, 400, { ok: false, error: 'Invalid image filename.' });
+      }
+      try {
+        await fs.rm(path.join(rootDir, 'writings', 'images', targetName), { force: true });
+        await buildSite({ rootDir: DEFAULT_ROOT_DIR, includeDrafts: false });
+        return sendJson(res, 200, { ok: true });
+      } catch (err) {
+        return sendJson(res, 500, { ok: false, error: err.message });
       }
     }
 

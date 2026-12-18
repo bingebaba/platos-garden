@@ -1,7 +1,9 @@
 {
   "title": "Plato's Garden",
+  "brandMonogram": "PG",
+  "showBrandMark": true,
   "brandSubtitle": "Philosophy · Politics · Humanities",
-  "subtitle": "Writings on the Mind, Human State",
+  "subtitle": "Essays on philosophy, politics, and the humanities",
   "heroEyebrow": "",
   "heroTitle": "Plato's Garden",
   "tagline": "Essays and notes on philosophy, politics, and the humanities.",
@@ -9,47 +11,74 @@
   "ledgerKicker": "Index",
   "ledgerHeading": "Writings",
   "aboutHeading": "About",
+  "aboutKicker": "Colophon",
+  "aboutBody": "**Plato's Garden** is a personal publication for essays and notes on philosophy, politics, and the humanities. It is built as static HTML with zero trackers, cookies, or algorithmic feeds.",
+  "labels": {
+    "backToIndex": "← Index",
+    "searchPlaceholder": "Search titles, text, or #tags...",
+    "allFilterLabel": "All",
+    "tagsHeading": "Tags",
+    "tagsKicker": "Taxonomy",
+    "tagsLead": "Browse and filter writings by topic.",
+    "archiveHeading": "Archive",
+    "archiveKicker": "Chronological Index",
+    "archiveLead": "Search across titles, text, and tags.",
+    "relatedHeading": "Related by Tag",
+    "previousLabel": "Previous",
+    "nextLabel": "Next",
+    "focusButtonLabel": "Focus",
+    "tocLabel": "Contents"
+  },
   "author": {
-    "name": "Bingebaba",
-    "bio": "Thoughts on life, politics, and humanity itself.",
+    "name": "The Author",
+    "bio": "Independent essays on philosophy, political institutions, and the humanities.",
     "location": ""
   },
   "navigation": [
-    {
-      "id": "home",
-      "label": "Writings",
-      "visible": true
-    },
-    {
-      "id": "tags",
-      "label": "Tags",
-      "visible": true
-    },
-    {
-      "id": "archive",
-      "label": "Archive",
-      "visible": true
-    },
-    {
-      "id": "about",
-      "label": "About",
-      "visible": true
-    }
+    { "id": "home", "label": "Writings", "visible": true, "type": "builtin" },
+    { "id": "tags", "label": "Tags", "visible": true, "type": "builtin" },
+    { "id": "archive", "label": "Archive", "visible": true, "type": "builtin" },
+    { "id": "about", "label": "About", "visible": true, "type": "builtin" }
   ],
   "layout": {
     "homeLayout": "utilitarian",
     "headerStyle": "split",
+    "stickyHeader": false,
+    "showBrandSubtitle": true,
+    "showThemeToggle": true,
     "defaultColorMode": "light",
+    "fontPreset": "utilitarian",
+    "proseSizePx": 18,
+    "proseLineHeight": 1.72,
     "proseWidth": "classic",
+    "containerWidth": "standard",
     "showIntro": true,
+    "showSearchBox": true,
     "showTagBar": true,
+    "showEntrySubtitles": true,
+    "showEntryTags": true,
+    "showReadingTime": true,
     "showFeatured": false,
+    "showProgressBar": true,
+    "showToc": true,
+    "showWordCount": true,
+    "showRelated": true,
+    "showNeighbors": true,
     "enableDropCaps": false,
     "enableSidenotes": true,
-    "accentColor": "#4b5bd2",
-    "paperBackground": "#faf9f5"
+    "paperBackground": "#FAF9F5",
+    "surfaceBackground": "#F1EFE9",
+    "inkColor": "#171715",
+    "mutedColor": "#6E6C65",
+    "accentColor": "#2F4A43",
+    "darkBackground": "#131413",
+    "darkSurface": "#1B1C1A",
+    "darkInk": "#E7E6E1",
+    "darkMuted": "#8A8880",
+    "darkAccent": "#82A89C",
+    "customCss": ""
   },
-  "siteUrl": "https://bingebaba.github.io/platos-garden",
+  "siteUrl": "https://example.github.io/platos-garden",
   "customDomain": "",
   "footerNote": "Plain static HTML. No cookies or tracking."
 }

@@ -514,10 +514,125 @@ body {
 
 .nav-row-editor {
   display: grid;
-  grid-template-columns: 80px minmax(0, 1fr) auto;
-  gap: 0.6rem;
+  grid-template-columns: 75px minmax(110px, 1fr) minmax(120px, 1.1fr) auto auto;
+  gap: 0.45rem;
   align-items: center;
   margin-bottom: 0.5rem;
+}
+
+.nav-order-btns {
+  display: inline-flex;
+  gap: 0.2rem;
+}
+
+.icon-mini-btn {
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  color: var(--ink-soft);
+  padding: 0.26rem 0.46rem;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.icon-mini-btn:hover {
+  border-color: var(--olive);
+  color: var(--ink);
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.preset-btn {
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  padding: 0.38rem 0.72rem;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.preset-btn:hover {
+  border-color: var(--olive);
+  color: var(--olive);
+}
+
+.custom-pages-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.85rem;
+}
+
+.custom-pages-bar select {
+  flex: 1;
+  min-width: 180px;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  padding: 0.45rem 0.6rem;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+}
+
+.media-wrap {
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.media-dropzone {
+  border: 1.5px dashed var(--rule);
+  background: var(--surface);
+  padding: 1.6rem;
+  text-align: center;
+  margin-bottom: 1.25rem;
+}
+
+.media-dropzone.is-dragover {
+  border-color: var(--olive);
+  background: var(--surface-2);
+}
+
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.media-card {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.media-thumb {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+}
+
+.media-name {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  word-break: break-all;
+}
+
+.media-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.pv-prose img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--rule);
 }
 
 .nav-id-tag {
