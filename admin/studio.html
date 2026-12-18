@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Admin Studio — Plato's Garden</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/admin-assets/studio.css" />
+</head>
+<body>
+  <header class="studio-topbar">
+    <div class="topbar-brand">
+      <h1>Plato's Garden</h1>
+      <span class="private-badge">Private Admin</span>
+    </div>
+
+    <nav class="topbar-tabs" role="tablist" aria-label="Studio Sections">
+      <button class="tab-btn is-active" type="button" data-tab="posts" role="tab" aria-selected="true">Essays &amp; Drafts</button>
+      <button class="tab-btn" type="button" data-tab="headers" role="tab" aria-selected="false">Titles &amp; Headers</button>
+      <button class="tab-btn" type="button" data-tab="layout" role="tab" aria-selected="false">Layout &amp; Design</button>
+      <button class="tab-btn" type="button" data-tab="publish" role="tab" aria-selected="false">Publish to GitHub</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <a class="btn-secondary" href="/" target="_blank" rel="noopener">Preview Site ↗</a>
+      <button class="btn-secondary" id="logout-btn" type="button">Sign Out</button>
+    </div>
+  </header>
+
+  <div class="global-toast" id="global-toast" hidden></div>
+
+  <!-- TAB 1: ESSAYS & DRAFTS -->
+  <section class="tab-panel" id="tab-posts">
+    <div class="posts-layout">
+      <aside class="posts-sidebar">
+        <div class="sidebar-top">
+          <h2>Entries</h2>
+          <button class="btn-primary" id="new-post-btn" type="button">+ New</button>
+        </div>
+        <input class="sidebar-search" id="post-search" type="search" placeholder="Filter by title or #tag…" />
+        <ul class="post-list" id="post-list"></ul>
+      </aside>
+
+      <div class="editor-main">
+        <div class="editor-actionbar">
+          <div class="editor-action-left">
+            <span class="metrics-pill" id="post-file-badge">New essay</span>
+            <span class="metrics-pill" id="post-metrics">0 words · 1 min read</span>
+          </div>
+          <div class="editor-action-right">
+            <button class="btn-secondary" id="toggle-preview-btn" type="button">Split / Focus</button>
+            <a class="btn-secondary" id="view-post-link" href="/" target="_blank" hidden>Open Essay ↗</a>
+            <button class="btn-danger" id="delete-post-btn" type="button" hidden>Delete</button>
+            <button class="btn-primary" id="save-post-btn" type="button">Save &amp; Rebuild</button>
+          </div>
+        </div>
+
+        <div class="split-editor" id="split-editor">
+          <div>
+            <div class="meta-grid">
+              <label class="field field-full">
+                <span>Title</span>
+                <input id="p-title" type="text" placeholder="Essay title" />
+              </label>
+              <label class="field">
+                <span>URL Slug</span>
+                <input id="p-slug" type="text" placeholder="auto-generated-from-title" />
+              </label>
+              <label class="field">
+                <span>Date</span>
+                <input id="p-date" type="date" />
+              </label>
+              <label class="field field-full">
+                <span>Tags (comma-separated)</span>
+                <input id="p-tags" type="text" placeholder="philosophy, ethics, politics" />
+                <div class="tag-suggestions" id="p-tag-suggestions"></div>
+              </label>
+              <label class="field field-full">
+                <span>Subtitle / Summary</span>
+                <input id="p-subtitle" type="text" placeholder="One-sentence summary" />
+              </label>
+              <label class="field">
+                <span>Status</span>
+                <select id="p-status">
+                  <option value="published">Published (live on site)</option>
+                  <option value="draft">Draft (hidden from public site)</option>
+                </select>
+              </label>
+              <label class="field field-inline-check">
+                <input id="p-featured" type="checkbox" />
+                <span>Pinned / Featured</span>
+              </label>
+              <label class="field">
+                <span>Epigraph (optional)</span>
+                <input id="p-epigraph" type="text" placeholder="Opening quote" />
+              </label>
+              <label class="field">
+                <span>Epigraph Source</span>
+                <input id="p-epigraph-author" type="text" placeholder="Author or text" />
+              </label>
+            </div>
+
+            <div class="md-bar" aria-label="Markdown helpers">
+              <button type="button" data-md="h2">Section ##</button>
+              <button type="button" data-md="quote">Blockquote</button>
+              <button type="button" data-md="italic">Italic</button>
+              <button type="button" data-md="bold">Bold</button>
+              <button type="button" data-md="footnote">Footnote [^1]</button>
+              <button type="button" data-md="divider">Divider ---</button>
+            </div>
+
+            <textarea class="markdown-input" id="p-body" placeholder="Write your essay in Markdown…"></textarea>
+          </div>
+
+          <div class="preview-card">
+            <div class="pv-meta">
+              <span id="pv-date"></span> ·
+              <span id="pv-read">1 min read</span> ·
+              <span id="pv-tags"></span>
+            </div>
+            <h2 class="pv-title" id="pv-title">Untitled Essay</h2>
+            <p class="pv-subtitle" id="pv-subtitle" hidden></p>
+            <blockquote class="pv-epigraph" id="pv-epigraph-wrap" hidden>
+              <p id="pv-epigraph"></p>
+              <footer id="pv-epigraph-author" hidden></footer>
+            </blockquote>
+            <div class="pv-prose" id="pv-prose"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: TITLES & HEADERS -->
+  <section class="tab-panel" id="tab-headers" hidden>
+    <div class="config-split">
+      <div class="config-panel">
+        <div class="sidebar-top">
+          <div>
+            <h2>Titles, Headers &amp; Copy</h2>
+            <p class="config-panel-sub">Edit site title, header navigation labels, index headings, and author metadata.</p>
+          </div>
+          <button class="btn-primary" id="save-headers-btn" type="button">Save &amp; Rebuild</button>
+        </div>
+
+        <div class="group-block">
+          <h3>Masthead &amp; Site Identity</h3>
+          <div class="meta-grid">
+            <label class="field">
+              <span>Site Title</span>
+              <input id="c-title" type="text" />
+            </label>
+            <label class="field">
+              <span>Header Subtitle (under title)</span>
+              <input id="c-brand-sub" type="text" />
+            </label>
+            <label class="field field-full">
+              <span>Meta Subtitle (HTML Title Tag)</span>
+              <input id="c-subtitle" type="text" />
+            </label>
+            <label class="field field-full">
+              <span>Footer Colophon</span>
+              <input id="c-footer-note" type="text" />
+            </label>
+          </div>
+        </div>
+
+        <div class="group-block">
+          <h3>Header Navigation Links</h3>
+          <div id="nav-editor-rows"></div>
+        </div>
+
+        <div class="group-block">
+          <h3>Intro &amp; Section Headings</h3>
+          <div class="meta-grid">
+            <label class="field field-full">
+              <span>Intro Kicker (optional)</span>
+              <input id="c-hero-eyebrow" type="text" placeholder="Leave blank for cleaner header" />
+            </label>
+            <label class="field">
+              <span>Main Page Heading</span>
+              <input id="c-hero-title" type="text" />
+            </label>
+            <label class="field">
+              <span>About Page Heading</span>
+              <input id="c-about-heading" type="text" />
+            </label>
+            <label class="field field-full">
+              <span>Site Summary / Tagline</span>
+              <textarea id="c-tagline" rows="2"></textarea>
+            </label>
+            <label class="field">
+              <span>Pinned Section Label</span>
+              <input id="c-featured-label" type="text" />
+            </label>
+            <label class="field">
+              <span>Index Kicker</span>
+              <input id="c-ledger-kicker" type="text" />
+            </label>
+            <label class="field field-full">
+              <span>Index Main Heading</span>
+              <input id="c-ledger-heading" type="text" />
+            </label>
+          </div>
+        </div>
+
+        <div class="group-block">
+          <h3>Author Details</h3>
+          <div class="meta-grid">
+            <label class="field">
+              <span>Author Name</span>
+              <input id="c-author-name" type="text" />
+            </label>
+            <label class="field">
+              <span>Location (optional)</span>
+              <input id="c-author-loc" type="text" />
+            </label>
+            <label class="field field-full">
+              <span>Author Bio</span>
+              <textarea id="c-author-bio" rows="2"></textarea>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="iframe-card">
+        <div class="iframe-bar">
+          <span>Live Public Site Preview</span>
+          <button class="btn-secondary" type="button" data-refresh-frame="headers-frame">Refresh ↻</button>
+        </div>
+        <iframe class="preview-iframe" id="headers-frame" src="/"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: LAYOUT & DESIGN -->
+  <section class="tab-panel" id="tab-layout" hidden>
+    <div class="config-split">
+      <div class="config-panel">
+        <div class="sidebar-top">
+          <div>
+            <h2>Layout &amp; Design</h2>
+            <p class="config-panel-sub">Control layout structure, header alignment, reading width, and colors.</p>
+          </div>
+          <button class="btn-primary" id="save-layout-btn" type="button">Save &amp; Rebuild</button>
+        </div>
+
+        <div class="group-block">
+          <h3>Structure &amp; Proportions</h3>
+          <div class="meta-grid">
+            <label class="field">
+              <span>Header Style</span>
+              <select id="l-header-style">
+                <option value="split">Split (Title Left, Nav Right)</option>
+                <option value="centered">Centered Header</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Home Page Layout</span>
+              <select id="l-home-layout">
+                <option value="utilitarian">Utilitarian Index (Date + Title + Tags)</option>
+                <option value="editorial-grid">Two-Column Cards Grid</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Default Visitor Palette</span>
+              <select id="l-default-mode">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Essay Reading Width</span>
+              <select id="l-prose-width">
+                <option value="narrow">Narrow (36rem)</option>
+                <option value="classic">Classic (41rem)</option>
+                <option value="wide">Wide (47rem)</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="group-block">
+          <h3>Sections &amp; Features</h3>
+          <div class="toggle-list">
+            <label class="toggle-item"><input id="l-show-intro" type="checkbox" /> Show Intro Block</label>
+            <label class="toggle-item"><input id="l-show-tagbar" type="checkbox" /> Show Search &amp; Tag Bar</label>
+            <label class="toggle-item"><input id="l-show-featured" type="checkbox" /> Show Pinned Card</label>
+            <label class="toggle-item"><input id="l-dropcaps" type="checkbox" /> Opening Drop Caps</label>
+            <label class="toggle-item"><input id="l-sidenotes" type="checkbox" /> Desktop Margin Sidenotes</label>
+          </div>
+        </div>
+
+        <div class="group-block">
+          <h3>Color Tokens (Light Mode)</h3>
+          <div class="color-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+            <label class="field">
+              <span>Paper Background</span>
+              <div class="color-input-wrap">
+                <input id="l-color-bg" type="color" value="#FAF9F5" />
+                <span id="l-color-bg-hex">#FAF9F5</span>
+              </div>
+            </label>
+            <label class="field">
+              <span>Primary Accent</span>
+              <div class="color-input-wrap">
+                <input id="l-color-accent" type="color" value="#2F4A43" />
+                <span id="l-color-accent-hex">#2F4A43</span>
+              </div>
+            </label>
+          </div>
+          <div style="margin-top: 0.9rem;">
+            <button class="btn-secondary" id="reset-colors-btn" type="button">Reset Default Palette</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="iframe-card">
+        <div class="iframe-bar">
+          <span>Live Public Site Preview</span>
+          <button class="btn-secondary" type="button" data-refresh-frame="layout-frame">Refresh ↻</button>
+        </div>
+        <iframe class="preview-iframe" id="layout-frame" src="/"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: PUBLISH TO GITHUB -->
+  <section class="tab-panel" id="tab-publish" hidden>
+    <div class="publish-wrap">
+      <div class="publish-card">
+        <h2>Publish to GitHub Pages</h2>
+        <p class="config-panel-sub">Your Admin Studio and credentials stay strictly on this computer. Pushing updates triggers GitHub Actions to publish your clean public site.</p>
+
+        <div class="status-grid">
+          <div class="status-box">
+            <small>Git Branch</small>
+            <strong id="g-branch">Checking…</strong>
+          </div>
+          <div class="status-box">
+            <small>GitHub Remote (origin)</small>
+            <strong id="g-remote">Checking…</strong>
+          </div>
+        </div>
+
+        <div class="meta-grid">
+          <label class="field field-full">
+            <span>Public Site URL (used for RSS &amp; Canonical links)</span>
+            <input id="g-site-url" type="url" placeholder="https://username.github.io/platos-garden" />
+          </label>
+          <label class="field field-full">
+            <span>Custom Domain (optional — automatically generates dist/CNAME for GitHub Pages)</span>
+            <div style="display:flex; gap:0.5rem;">
+              <input id="g-custom-domain" type="text" placeholder="platosgarden.com" />
+              <button class="btn-secondary" id="save-siteurl-btn" type="button">Save Domain Settings</button>
+            </div>
+          </label>
+        </div>
+
+        <div class="group-block">
+          <h3>Connect GitHub Repository (First-Time Setup)</h3>
+          <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+            <input id="g-remote-input" style="flex:1; min-width:240px; padding:0.5rem; background:var(--bg); border:1px solid var(--rule);" type="url" placeholder="https://github.com/your-username/platos-garden.git" />
+            <button class="btn-secondary" id="connect-remote-btn" type="button">Connect Remote</button>
+          </div>
+        </div>
+
+        <div class="group-block">
+          <h3>Pending Changes &amp; Publish</h3>
+          <pre class="git-log" id="g-status-output">Loading git status…</pre>
+          <div style="display:flex; gap:0.6rem; margin-top:0.85rem; flex-wrap:wrap;">
+            <input id="g-commit-msg" style="flex:1; min-width:220px; padding:0.52rem 0.7rem; background:var(--bg); border:1px solid var(--rule);" type="text" value="Update Plato's Garden writings and layout" />
+            <button class="btn-secondary" id="refresh-git-btn" type="button">Refresh Status</button>
+            <button class="btn-primary" id="publish-github-btn" type="button">Commit &amp; Push to GitHub</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="/admin-assets/markdown.browser.js"></script>
+  <script src="/admin-assets/studio.js"></script>
+</body>
+</html>

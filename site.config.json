@@ -1,0 +1,55 @@
+{
+  "title": "Plato's Garden",
+  "brandSubtitle": "Philosophy · Politics · Humanities",
+  "subtitle": "Essays on philosophy, politics, and the humanities",
+  "heroEyebrow": "",
+  "heroTitle": "Plato's Garden",
+  "tagline": "Essays and notes on philosophy, politics, and the humanities.",
+  "featuredSectionLabel": "Pinned",
+  "ledgerKicker": "Index",
+  "ledgerHeading": "Writings",
+  "aboutHeading": "About",
+  "author": {
+    "name": "The Author",
+    "bio": "Independent essays on philosophy, political institutions, and the humanities.",
+    "location": ""
+  },
+  "navigation": [
+    {
+      "id": "home",
+      "label": "Writings",
+      "visible": true
+    },
+    {
+      "id": "tags",
+      "label": "Tags",
+      "visible": true
+    },
+    {
+      "id": "archive",
+      "label": "Archive",
+      "visible": true
+    },
+    {
+      "id": "about",
+      "label": "About",
+      "visible": true
+    }
+  ],
+  "layout": {
+    "homeLayout": "utilitarian",
+    "headerStyle": "split",
+    "defaultColorMode": "light",
+    "proseWidth": "classic",
+    "showIntro": true,
+    "showTagBar": true,
+    "showFeatured": false,
+    "enableDropCaps": false,
+    "enableSidenotes": true,
+    "accentColor": "#b175bd",
+    "paperBackground": "#faf9f5"
+  },
+  "siteUrl": "https://example.github.io/platos-garden",
+  "customDomain": "",
+  "footerNote": "Plain static HTML. No cookies or tracking."
+}
